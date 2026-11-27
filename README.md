@@ -63,6 +63,7 @@ bump the version (major = breaking change), then re-copy `tkui/` into each proje
 | Toolbar / nav | `Toolbar(parent)` · `.button(text, cmd, primary=False, icon=, icons=)` · `.separator()` · `.spacer()` · `.add(widget)` · `SidebarList(parent, [(key, label, badge?), ('-', 'Section')], on_select)` |
 | Feedback | `toast(widget, title, message, kind='info'\|'success'\|'warning'\|'error', duration=3500)` · `Dialog(parent, title, message, buttons=[(text, value)], default, cancel)` (`.body`, `.present()`, `.show()`) · `ask(...)` → bool · `inform(...)` · `StatusBar(root)` `.set(text)` `.busy(flag, text)` |
 | Threads | `Worker(root, on_busy=status.busy)` · `.submit(work, done(result, error))` · `.post(fn, *args)` from threads · `.close()` |
+| Hover help | `TooltipManager(root, enabled=True, delay=500)` · `.attach(widget, description)` · `.set_enabled(bool)` · `.close()` |
 
 ttk styles you can use directly: `Accent.TButton` (one per area), `Header.TButton`,
 `Toolbar.TButton`, `Card.TFrame`, `Heading/Title/Muted.TLabel`,
@@ -70,9 +71,19 @@ ttk styles you can use directly: `Accent.TButton` (one per area), `Header.TButto
 variants), `Card.TCheckbutton`, `Card.TRadiobutton`, `Header.TCombobox`.
 Text tags: `title heading serif muted label bold link chip success warning danger`.
 
+## Hover help
+
+Create one `TooltipManager(root)` per application and attach descriptive text to
+buttons (including dialog buttons). A header `Header.TCheckbutton` labelled
+`Info` can call `tips.set_enabled(info.get())`; the application decides whether
+to persist that setting. Tooltips appear after a short hover, do not take focus,
+and disappear on leave, click, key press or theme change. Disabling help also
+cancels pending popups. Destroyed widgets are automatically detached.
+
 ## Themes
 
-Bundled: House Dark, House Light, Nord, Solarized Dark, Solarized Light, High Contrast.
+Bundled: House Dark, House Light, Nord, Dusk (mid-tone twilight, amber accent), Solarized Dark,
+Solarized Light, High Contrast.
 A theme is a JSON file; its file name is the id:
 
 ```json

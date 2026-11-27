@@ -26,6 +26,7 @@ class ChatTranscript:
         self.width_fraction = width_fraction
         self.user_label = user_label
         self._answers = 0
+        self._answer_cite, self._citations = on_cite, None
         self.text.bind('<Configure>', lambda e: self.resize(), add='+')
 
     # -- helpers ---------------------------------------------------------------
@@ -69,9 +70,15 @@ class ChatTranscript:
         self._done()
         return bubble
 
-    def begin_answer(self, label='Assistant'):
-        """Start an answer card; stream into it with update_answer."""
+    def begin_answer(self, label='Assistant', on_cite=None, citations=None):
+        """Start an answer card; stream into it with update_answer.
+
+        ``on_cite(n)`` overrides the transcript-wide callback for this answer's chips and
+        sources (e.g. to map n to this answer's own source list). ``citations`` limits
+        which numbers become chips; other ``[n]`` stay plain text. None = every number."""
         self._answers += 1
+        self._answer_cite = on_cite or self.on_cite
+        self._citations = None if citations is None else {int(n) for n in citations}
         self._edit()
         self.text.insert('end', label + '\n', ('role',), '\n', ('bubble-answer', 'bubble-pad'))
         self._mark = f'answer-{self._answers}'
@@ -80,15 +87,18 @@ class ChatTranscript:
         self.text.insert('end', '\n', ('bubble-answer',), '\n', ('bubble-answer', 'bubble-pad'))
         self._done()
 
-    def update_answer(self, body):
-        """Replace the current answer's body (call per streamed token batch)."""
+    def update_answer(self, body, tags=()):
+        """Replace the current answer's body (call per streamed token batch). Extra
+        ``tags`` style the plain text, e.g. ('muted',) for a 'Retrieving…' placeholder."""
         self._edit()
         self.text.delete(self._mark, 'end-1c')
         for index, part in enumerate(CITATION.split(body.strip('\n'))):
-            if index % 2:
+            if index % 2 and (self._citations is None or int(part) in self._citations):
                 self._chip(int(part))
+            elif index % 2:
+                self.text.insert('end', f'[{part}]', ('bubble-answer', *tags))
             elif part:
-                self.text.insert('end', part, ('bubble-answer',))
+                self.text.insert('end', part, ('bubble-answer', *tags))
         self.text.insert('end', '\n', ('bubble-answer',), '\n', ('bubble-answer', 'bubble-pad'))
         self._done()
 
@@ -102,14 +112,15 @@ class ChatTranscript:
             self.text.insert('end', f'[{number}] {title}\n', ('source', self._cite_tag(number)))
         self._done()
 
-    def answer(self, body, label='Assistant', sources=()):
-        self.begin_answer(label)
+    def answer(self, body, label='Assistant', sources=(), on_cite=None, citations=None):
+        self.begin_answer(label, on_cite=on_cite, citations=citations)
         self.update_answer(body)
         self.finish_answer(sources)
 
     def _cite_tag(self, number):
         tag = f'cite-{self._answers}-{number}'
-        self.text.tag_bind(tag, '<Button-1>', lambda e: self.on_cite and self.on_cite(number))
+        callback = self._answer_cite
+        self.text.tag_bind(tag, '<Button-1>', lambda e: callback and callback(number))
         self.text.tag_bind(tag, '<Enter>', lambda e: (self.text.tag_configure(tag, underline=True),
                                                       self.text.configure(cursor='hand2')))
         self.text.tag_bind(tag, '<Leave>', lambda e: (self.text.tag_configure(tag, underline=False),

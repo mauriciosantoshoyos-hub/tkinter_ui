@@ -283,7 +283,7 @@ def apply_styles(root, c, size):
                   background=[('active', c['select']), ('pressed', c['select'])],
                   bordercolor=focus_border, lightcolor=[('focus', c['accent'])], arrowcolor=[('active', c['fg'])],
                   selectbackground=[('readonly', layer)], selectforeground=[('readonly', c['fg'])])
-    for prefix, layer in (('', c['bg']), ('Card.', c['surface'])):
+    for prefix, layer in (('', c['bg']), ('Card.', c['surface']), ('Header.', c['header'])):
         for name in ('TCheckbutton', 'TRadiobutton'):
             style.configure(prefix + name, background=layer, foreground=c['fg'], indicatorbackground=c['raised'],
                             indicatorforeground=c['on_accent'], upperbordercolor=c['border'],

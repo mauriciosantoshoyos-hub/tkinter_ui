@@ -195,6 +195,33 @@ def test_chat_bubbles_streaming_and_citation_clicks(root, manager, run):
     assert not bubble.winfo_exists()
 
 
+def test_answer_level_citation_callback_and_allowed_numbers(root, manager, run):
+    transcript_cites, first, second = [], [], []
+    chat = tkui.ChatTranscript(root, on_cite=transcript_cites.append)
+    chat.frame.pack(fill='both', expand=True)
+    manager.apply()
+    chat.answer('One [1] and unknown [7].', on_cite=first.append, citations=[1], sources=[(1, 'A')])
+    chat.begin_answer('Second', on_cite=second.append)
+    chat.update_answer('Retrieving…', tags=('muted',))
+    assert 'muted' in chat.text.tag_names(chat.text.search('Retrieving', '1.0'))
+    chat.update_answer('Two [1].')
+    chat.answer('Three [1].')
+    run(root, timeout=.2)
+    text = chat.text.get('1.0', 'end')
+    assert 'unknown [7]' in text and 'Retrieving' not in text
+    for tag, expected in (('cite-1-1', first), ('cite-2-1', second), ('cite-3-1', transcript_cites)):
+        start = chat.text.tag_ranges(tag)[0]
+        chat.text.see(start)
+        run(root, timeout=.05)
+        x, y, _, h = chat.text.bbox(f'{start}+1c')
+        chat.text.event_generate('<Motion>', x=x + 1, y=y + h // 2)  # sets the 'current' mark
+        chat.text.event_generate('<ButtonPress-1>', x=x + 1, y=y + h // 2)
+        chat.text.event_generate('<ButtonRelease-1>', x=x + 1, y=y + h // 2)
+        run(root, timeout=.05)
+        assert expected == [1], tag
+    assert len(chat.text.tag_ranges('chip')) == 6  # three chips, none for [7]
+
+
 # ---- forms ------------------------------------------------------------------------------
 
 def test_form_validation_errors_and_values(root, manager, run):

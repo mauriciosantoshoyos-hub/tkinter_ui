@@ -16,7 +16,8 @@ def test_version_is_semver():
 
 
 def test_bundled_themes():
-    assert {'house-dark', 'house-light', 'nord', 'solarized-dark', 'solarized-light', 'high-contrast'} <= set(THEMES)
+    assert {'house-dark', 'house-light', 'nord', 'dusk', 'solarized-dark', 'solarized-light',
+            'high-contrast'} <= set(THEMES)
 
 
 @pytest.mark.parametrize('theme_id', THEMES)

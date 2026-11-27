@@ -1,0 +1,29 @@
+{
+  "name": "Dusk",
+  "description": "Mid-tone twilight between Nord and Solarized Light: lighter blue-grey layers, warm amber accent.",
+  "dark": true,
+  "colors": {
+    "header": "#373e52",
+    "bg": "#3e465c",
+    "surface": "#454d64",
+    "raised": "#4b546c",
+    "border": "#626c87",
+    "fg": "#f6f7fb",
+    "muted": "#c7ccd9",
+    "accent": "#f8c792",
+    "accent_fill": "#e9a35e",
+    "accent_hover": "#df9853",
+    "accent_press": "#d18b47",
+    "on_accent": "#1e2230",
+    "select": "#5c5984",
+    "trough": "#454d64",
+    "thumb": "#646e88",
+    "link": "#a9cdf5",
+    "chip": "#524e68",
+    "user_bubble": "#504d70",
+    "answer_bubble": "#485068",
+    "success": "#9fdcaa",
+    "warning": "#ffd27f",
+    "danger": "#ffbab5"
+  }
+}
