@@ -1,0 +1,39 @@
+{
+  "name": "High Contrast",
+  "description": "Maximum legibility: white on black, yellow accent.",
+  "dark": true,
+  "high_contrast": true,
+  "fonts": {
+    "serif": [
+      "DejaVu Sans",
+      "Noto Sans",
+      "Liberation Sans",
+      "Helvetica",
+      "Arial"
+    ]
+  },
+  "colors": {
+    "header": "#000000",
+    "bg": "#0b0b0b",
+    "surface": "#121212",
+    "raised": "#1c1c1c",
+    "border": "#9a9a9a",
+    "fg": "#ffffff",
+    "muted": "#d4d4d4",
+    "accent": "#ffd84d",
+    "accent_fill": "#ffd84d",
+    "accent_hover": "#ffe27a",
+    "accent_press": "#f2c500",
+    "on_accent": "#000000",
+    "select": "#3a3100",
+    "trough": "#121212",
+    "thumb": "#8a8a8a",
+    "link": "#8fd8ff",
+    "chip": "#2a2a2a",
+    "user_bubble": "#16263b",
+    "answer_bubble": "#181818",
+    "success": "#7cf29a",
+    "warning": "#ffbd59",
+    "danger": "#ff8a8a"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Solarized Light",
+  "description": "Solarized-inspired warm paper.",
+  "dark": false,
+  "colors": {
+    "header": "#eee8d5",
+    "bg": "#fdf6e3",
+    "surface": "#fffcf2",
+    "raised": "#f5eedb",
+    "border": "#ddd5bd",
+    "fg": "#073642",
+    "muted": "#55666b",
+    "accent": "#1a669c",
+    "accent_fill": "#1c6ca6",
+    "accent_hover": "#1a6399",
+    "accent_press": "#16588a",
+    "on_accent": "#ffffff",
+    "select": "#e6dfc8",
+    "trough": "#fffcf2",
+    "thumb": "#cfc7ae",
+    "link": "#1a669c",
+    "chip": "#ece5cf",
+    "user_bubble": "#e9e2cc",
+    "answer_bubble": "#faf3e0",
+    "success": "#5a6b00",
+    "warning": "#875e00",
+    "danger": "#b3261e"
+  }
+}

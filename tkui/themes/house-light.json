@@ -1,0 +1,29 @@
+{
+  "name": "House Light",
+  "description": "Light variant of the house look.",
+  "dark": false,
+  "colors": {
+    "header": "#e8e9f3",
+    "bg": "#f3f4f8",
+    "surface": "#ffffff",
+    "raised": "#eceef4",
+    "border": "#d6d9e4",
+    "fg": "#1b1e27",
+    "muted": "#555d70",
+    "accent": "#4338ca",
+    "accent_fill": "#4f46e5",
+    "accent_hover": "#4338ca",
+    "accent_press": "#3730a3",
+    "on_accent": "#ffffff",
+    "select": "#e0e1fb",
+    "trough": "#ffffff",
+    "thumb": "#c3c7d4",
+    "link": "#3f37c9",
+    "chip": "#e6e7fd",
+    "user_bubble": "#e6e7fd",
+    "answer_bubble": "#f4f5fa",
+    "success": "#166534",
+    "warning": "#8a5300",
+    "danger": "#b42318"
+  }
+}

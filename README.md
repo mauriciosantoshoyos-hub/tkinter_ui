@@ -1,0 +1,120 @@
+# tkui — themed Tkinter widgets
+
+A drop-in widget library for Tk desktop apps in the house look: dark-first, indigo
+accent, serif reading text, cards, icon tabs and chat bubbles (extracted from Law
+Library). Standard library only; Python 3.9+ with Tk 8.6+.
+
+```
+tkui/            <- copy this folder into your project
+  themes/*.json  <- colour themes (add your own)
+demo.py          <- gallery of every widget and theme
+tests/           <- real-Tk tests (contrast rules, widgets, demo)
+```
+
+## Use it
+
+Copy `tkui/` next to your package (or into it) and:
+
+```python
+import tkinter as tk
+from tkinter import ttk
+import tkui
+
+root = tk.Tk()
+manager = tkui.ThemeManager(root, theme='house-dark', size=11)
+
+bar = tkui.header_bar(root, 'My app', 'What it does')
+tkui.FontSizeButtons(bar).pack(side='right', padx=(10, 0))
+tkui.ThemeSelector(bar).pack(side='right')       # theme dropdown, switches live
+status = tkui.StatusBar(root)                    # create before the content
+icons = tkui.IconSet(root)
+
+notebook = ttk.Notebook(root)
+notebook.pack(fill='both', expand=True, padx=16, pady=(8, 0))
+page = tkui.page(notebook)
+icons.add_tab(notebook, page, 'Search', 'search')
+actions = tkui.page_header(page, 'Search', 'Find anything.')
+ttk.Button(actions, text='Search', style='Accent.TButton').pack()
+
+manager.apply()      # style everything; call again (or use the dropdown) to switch
+root.mainloop()
+```
+
+Persist `manager.state()` (`{'theme': id, 'size': n}`) and pass it back to
+`ThemeManager(root, **state)`. `ThemeSelector(on_change=...)` and
+`FontSizeButtons(on_change=...)` give you the new state to save.
+
+Run the gallery: `python3 demo.py [--theme nord] [--size 12]`.
+
+`tkui.__version__` identifies a copy. This folder is the master copy: make fixes here,
+bump the version (major = breaking change), then re-copy `tkui/` into each project.
+
+## Widgets
+
+| Area | API |
+|---|---|
+| Theme | `ThemeManager(root, theme, size, theme_dirs=())` · `.apply(theme=None, size=None)` · `.set_size(±1)` · `.subscribe(fn(colors))` · `.repaint(widget)` · `.names()` · `.colors` |
+| Header | `header_bar(root, title, subtitle, logo='§')` · `ThemeSelector(parent)` · `FontSizeButtons(parent)` |
+| Pages | `page(notebook)` · `page_header(frame, title, hint)` → actions frame · `card(parent, title, hint)` → inner frame (`.card` is the border) · `balance_pane(pane, fraction)` |
+| Icons | `IconSet(root, art=None)` · `.add_tab(nb, frame, text, icon)` · `.image(name, role='fg'\|'muted'\|'accent'\|'on_accent')` · 16×16 ASCII art in `ICONS` |
+| Data | `card_table(parent, [(key, label, width)], tree=False, sortable=True)` → (frame, tree) · `sort_table` · `fit_table` · `card_text(parent, serif=False, editable=False)` → (frame, text) · `set_text` · `set_rich(text, [(str, tags)])` |
+| Chat | `ChatTranscript(parent, on_cite=fn(n))` · `.user(text)` · `.begin_answer()` / `.update_answer(body)` / `.finish_answer([(n, title)])` · `.answer(body, sources=...)` · `.clear()` |
+| Forms | `Form(parent)` · `.entry/.combo/.check/.radios(key, label, …, validate=fn)` · `.validate()` · `.values()` · `.set_error(key, msg)` · `required(msg)` · `SearchBox(parent, on_search, placeholder, live=False)` |
+| Toolbar / nav | `Toolbar(parent)` · `.button(text, cmd, primary=False, icon=, icons=)` · `.separator()` · `.spacer()` · `.add(widget)` · `SidebarList(parent, [(key, label, badge?), ('-', 'Section')], on_select)` |
+| Feedback | `toast(widget, title, message, kind='info'\|'success'\|'warning'\|'error', duration=3500)` · `Dialog(parent, title, message, buttons=[(text, value)], default, cancel)` (`.body`, `.present()`, `.show()`) · `ask(...)` → bool · `inform(...)` · `StatusBar(root)` `.set(text)` `.busy(flag, text)` |
+| Threads | `Worker(root, on_busy=status.busy)` · `.submit(work, done(result, error))` · `.post(fn, *args)` from threads · `.close()` |
+
+ttk styles you can use directly: `Accent.TButton` (one per area), `Header.TButton`,
+`Toolbar.TButton`, `Card.TFrame`, `Heading/Title/Muted.TLabel`,
+`Card/CardMuted/CardHeading.TLabel`, `Success/Warning/Danger.TLabel` (and `Card…`
+variants), `Card.TCheckbutton`, `Card.TRadiobutton`, `Header.TCombobox`.
+Text tags: `title heading serif muted label bold link chip success warning danger`.
+
+## Themes
+
+Bundled: House Dark, House Light, Nord, Solarized Dark, Solarized Light, High Contrast.
+A theme is a JSON file; its file name is the id:
+
+```json
+{
+  "name": "My Theme",
+  "description": "Optional.",
+  "dark": true,
+  "high_contrast": false,
+  "fonts": {"serif": ["Charter", "Georgia"], "sans": ["Inter"]},
+  "colors": {
+    "header": "#…", "bg": "#…", "surface": "#…", "raised": "#…", "border": "#…",
+    "fg": "#…", "muted": "#…",
+    "accent": "#…", "accent_fill": "#…", "accent_hover": "#…", "accent_press": "#…", "on_accent": "#…",
+    "select": "#…", "trough": "#…", "thumb": "#…", "link": "#…", "chip": "#…",
+    "user_bubble": "#…", "answer_bubble": "#…",
+    "success": "#…", "warning": "#…", "danger": "#…"
+  }
+}
+```
+
+Layers go back to front: `header` (header and status bands) < `bg` (window) < `surface` (cards,
+tables, text) < `raised` (buttons, fields, toasts). `accent` is accent *text*;
+`accent_fill` is the Accent button fill with `on_accent` text on it. `fonts` is optional.
+
+Put your own themes in a folder and load them with `ThemeManager(root, theme_dirs=['my_themes'])`.
+Check them with `tkui.audit(tkui.load_theme(path))`, which returns a list of problems:
+- every text colour needs at least 4.5:1 on each layer it is drawn on (7:1 for high-contrast themes);
+- dark body text must stay between 7 and 11.5:1, so the soft look is never harsh;
+- the four layers must be distinct.
+
+## Rules that keep the look
+
+- One `Accent.TButton` per area. Labels inside cards use `Card*` styles.
+- Pack small preview panes `side='bottom'` before an expanding table.
+- Show `StatusBar.busy(True)` only while work runs.
+- Build Toplevels with `Dialog`, or call `manager.repaint(toplevel)` after building your own.
+- Never touch Tk inside `Worker.submit` work functions. Capture the inputs first and send updates with `worker.post`.
+- Classic Tk widgets (Text, Listbox, Canvas, Menu) are repainted on every apply. Give a custom widget a
+  `_tkui_repaint(colors)` method, or use `manager.subscribe`.
+
+## Tests
+
+```
+DISPLAY=:0 python3 -m pytest        # needs pytest and a display; skips if Tk cannot open one
+```

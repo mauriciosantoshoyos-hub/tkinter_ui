@@ -1,0 +1,29 @@
+{
+  "name": "Solarized Dark",
+  "description": "Solarized-inspired, text lifted for comfort.",
+  "dark": true,
+  "colors": {
+    "header": "#00222b",
+    "bg": "#002b36",
+    "surface": "#04313d",
+    "raised": "#073642",
+    "border": "#1d4b56",
+    "fg": "#c3cbc6",
+    "muted": "#93a1a1",
+    "accent": "#6db3e6",
+    "accent_fill": "#1c6ca6",
+    "accent_hover": "#1a6399",
+    "accent_press": "#16588a",
+    "on_accent": "#ffffff",
+    "select": "#0e4a5a",
+    "trough": "#04313d",
+    "thumb": "#24525d",
+    "link": "#45c2b6",
+    "chip": "#0b4351",
+    "user_bubble": "#093d4b",
+    "answer_bubble": "#05333f",
+    "success": "#a4b83a",
+    "warning": "#d4a32a",
+    "danger": "#f07670"
+  }
+}

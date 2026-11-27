@@ -1,0 +1,29 @@
+{
+  "name": "House Dark",
+  "description": "Default house look: soft dark, indigo accent.",
+  "dark": true,
+  "colors": {
+    "header": "#15171d",
+    "bg": "#1b1e25",
+    "surface": "#21242c",
+    "raised": "#2b2f3a",
+    "border": "#353a47",
+    "fg": "#c8ccd5",
+    "muted": "#9299a8",
+    "accent": "#9aa0ff",
+    "accent_fill": "#5b5ef0",
+    "accent_hover": "#4f52e0",
+    "accent_press": "#4346c8",
+    "on_accent": "#ffffff",
+    "select": "#343a6e",
+    "trough": "#21242c",
+    "thumb": "#454b5c",
+    "link": "#a7acf2",
+    "chip": "#323769",
+    "user_bubble": "#2e3360",
+    "answer_bubble": "#272a34",
+    "success": "#6cc890",
+    "warning": "#e0b25e",
+    "danger": "#f08a8a"
+  }
+}

@@ -1,0 +1,142 @@
+"""Feedback: stacked toast notifications and themed modal dialogs."""
+import tkinter as tk
+from tkinter import ttk
+
+from .theme import paint_new
+
+KINDS = {'info': 'Info', 'success': 'Success', 'warning': 'Warning', 'error': 'Error'}
+
+
+class Toast(ttk.Frame):
+    """Small card in the window's bottom-right corner with a coloured kind stripe.
+    Stacks upward; click × (or anywhere) to dismiss; auto-dismisses after ``duration`` ms."""
+
+    def __init__(self, widget, title, message='', kind='info', duration=3500, bottom=56, width=320):
+        if kind not in KINDS:
+            raise ValueError(f'kind must be one of {", ".join(KINDS)}')
+        top = widget.winfo_toplevel()
+        super().__init__(top, style='Toast.TFrame', padding=1)
+        self.top, self.kind, self.bottom = top, kind, bottom
+        ttk.Frame(self, style=f'Toast{KINDS[kind]}.TFrame', width=4).pack(side='left', fill='y')
+        body = ttk.Frame(self, style='ToastInner.TFrame', padding=(12, 10, 8, 10))
+        body.pack(side='left', fill='both', expand=True)
+        head = ttk.Frame(body, style='ToastInner.TFrame')
+        head.pack(fill='x')
+        self.title_label = ttk.Label(head, text=title, style='Toast.TLabel')
+        self.title_label.pack(side='left')
+        close = ttk.Label(head, text='×', style='ToastClose.TLabel', cursor='hand2', padding=(8, 0, 2, 0))
+        close.pack(side='right')
+        if message:
+            ttk.Label(body, text=message, style='ToastBody.TLabel', wraplength=width - 40,
+                      justify='left').pack(anchor='w', pady=(3, 0))
+        for item in (self, body, head, self.title_label, close, *body.winfo_children()):
+            item.bind('<Button-1>', lambda e: self.dismiss())
+        stack = top.__dict__.setdefault('_tkui_toasts', [])
+        stack.append(self)
+        self._job = self.after(duration, self.dismiss) if duration else None
+        _restack(top)
+
+    def dismiss(self):
+        if self._job:
+            self.after_cancel(self._job)
+            self._job = None
+        stack = getattr(self.top, '_tkui_toasts', [])
+        if self in stack:
+            stack.remove(self)
+            self.destroy()
+            _restack(self.top)
+
+
+def _restack(top):
+    offset = None
+    for item in reversed(getattr(top, '_tkui_toasts', [])):
+        item.update_idletasks()
+        offset = item.bottom if offset is None else offset
+        item.place(relx=1, rely=1, anchor='se', x=-16, y=-offset)
+        item.lift()
+        offset += item.winfo_reqheight() + 8
+
+
+def toast(widget, title, message='', kind='info', duration=3500, **options):
+    """Show a notification. kind: info | success | warning | error."""
+    return Toast(widget, title, message, kind, duration, **options)
+
+
+class Dialog(tk.Toplevel):
+    """Themed modal: serif title, message, optional ``body`` frame for custom content,
+    right-aligned buttons with the default as the Accent button.
+
+        dialog = Dialog(root, 'Rename', 'New name:')
+        ttk.Entry(dialog.body).pack(fill='x')
+        if dialog.show(): ...
+
+    buttons = [(text, value)]; Enter returns ``default``, Escape/close return ``cancel``.
+    """
+
+    def __init__(self, parent, title, message='', buttons=(('Cancel', False), ('OK', True)), default=True,
+                 cancel=False, width=440):
+        super().__init__(parent)
+        self.withdraw()
+        self.title(title)
+        self.transient(parent.winfo_toplevel())
+        self.resizable(False, False)
+        self.parent, self.result, self.cancel_value, self.default_value = parent, cancel, cancel, default
+        outer = ttk.Frame(self, padding=(22, 18, 22, 16))
+        outer.pack(fill='both', expand=True)
+        ttk.Label(outer, text=title, style='Heading.TLabel').pack(anchor='w')
+        if message:
+            self.message = ttk.Label(outer, text=message, wraplength=width - 44, justify='left')
+            self.message.pack(anchor='w', pady=(6, 0))
+        self.body = ttk.Frame(outer)
+        self.body.pack(fill='both', expand=True, pady=(12, 0))
+        row = ttk.Frame(outer)
+        row.pack(fill='x', pady=(14, 0))
+        self.buttons = {}
+        for text, value in reversed(list(buttons)):
+            button = ttk.Button(row, text=text, command=lambda v=value: self.close(v),
+                                style='Accent.TButton' if value == default else 'TButton')
+            button.pack(side='right', padx=(8, 0))
+            self.buttons[value] = button
+        self.bind('<Return>', lambda e: self.close(self.default_value))
+        self.bind('<Escape>', lambda e: self.close(self.cancel_value))
+        self.protocol('WM_DELETE_WINDOW', lambda: self.close(self.cancel_value))
+        self.minsize(width, 1)
+        paint_new(self)
+
+    def close(self, value):
+        self.result = value
+        try:
+            self.grab_release()
+        except tk.TclError:
+            pass
+        self.destroy()
+
+    def present(self):
+        """Centre over the parent window and show (non-blocking)."""
+        paint_new(self)
+        self.update_idletasks()
+        top = self.parent.winfo_toplevel()
+        x = top.winfo_rootx() + max(0, (top.winfo_width() - self.winfo_reqwidth()) // 2)
+        y = top.winfo_rooty() + max(0, (top.winfo_height() - self.winfo_reqheight()) // 3)
+        self.geometry(f'+{x}+{y}')
+        self.deiconify()
+        button = self.buttons.get(self.default_value)
+        (button or self).focus_set()
+        return self
+
+    def show(self):
+        """Modal: blocks until closed; returns the chosen value."""
+        self.present()
+        self.wait_visibility()
+        self.grab_set()
+        self.wait_window()
+        return self.result
+
+
+def ask(parent, title, message, ok='OK', cancel='Cancel'):
+    """Modal yes/no; returns True when confirmed."""
+    return Dialog(parent, title, message, buttons=((cancel, False), (ok, True))).show()
+
+
+def inform(parent, title, message, ok='OK'):
+    Dialog(parent, title, message, buttons=((ok, True),)).show()

@@ -1,0 +1,29 @@
+{
+  "name": "Nord",
+  "description": "Arctic blue-grey (Nord palette), frost accent.",
+  "dark": true,
+  "colors": {
+    "header": "#2a303b",
+    "bg": "#2e3440",
+    "surface": "#343b48",
+    "raised": "#3b4252",
+    "border": "#4c566a",
+    "fg": "#d8dee9",
+    "muted": "#a7b1c2",
+    "accent": "#88c0d0",
+    "accent_fill": "#4c6f9c",
+    "accent_hover": "#46668f",
+    "accent_press": "#3e5a7f",
+    "on_accent": "#ffffff",
+    "select": "#45506a",
+    "trough": "#343b48",
+    "thumb": "#4c566a",
+    "link": "#8fbcbb",
+    "chip": "#3a4659",
+    "user_bubble": "#384459",
+    "answer_bubble": "#363d4b",
+    "success": "#a3be8c",
+    "warning": "#ebcb8b",
+    "danger": "#eba1a7"
+  }
+}
