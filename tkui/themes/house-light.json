@@ -3,7 +3,7 @@
   "description": "Light variant of the house look.",
   "dark": false,
   "colors": {
-    "header": "#e8e9f3",
+    "header": "#e7e9f0",
     "bg": "#f3f4f8",
     "surface": "#ffffff",
     "raised": "#eceef4",

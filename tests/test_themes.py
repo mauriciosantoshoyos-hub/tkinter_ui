@@ -105,6 +105,29 @@ def test_selected_tab_matches_page_and_rows_are_readable(root, manager, theme_id
     assert contrast(c['muted'], c['raised']) >= 4.5  # placeholder text in entries
 
 
+def _padding(root, name, states=()):
+    value = ttk.Style(root).lookup(name, 'padding', states)
+    return tuple(int(part) for part in str(value).replace(',', ' ').split())
+
+
+def test_selected_tab_does_not_grow(root, manager):
+    manager.apply()
+    base = _padding(root, 'TNotebook.Tab')
+    selected = _padding(root, 'TNotebook.Tab', ('selected',))
+    assert selected == base
+    assert base[0] >= 14 and base[1] >= 7
+
+
+def test_secondary_button_is_ghost_on_surface(root, manager):
+    c = manager.apply()
+    style = ttk.Style(root)
+    assert _hex(root, style.lookup('TButton', 'background')) == c['surface']
+    assert _hex(root, style.lookup('TButton', 'background', ('active',))) == c['raised']
+    assert int(style.lookup('TProgressbar', 'thickness')) <= 4
+    assert style.lookup('TButton', 'width') in ('0', 0)
+    assert style.lookup('Accent.TButton', 'width') in ('0', 0)
+
+
 @pytest.mark.parametrize('size', [9, 11, 16])
 def test_named_fonts_survive_and_follow_size(root, size):
     tkui.ThemeManager(root, size=size).apply()

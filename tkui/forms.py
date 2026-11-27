@@ -28,7 +28,7 @@ class Form(ttk.Frame):
 
     def _place(self, key, label, widget, variable, hint, validate):
         row = self._row
-        ttk.Label(self, text=label, width=self.label_width).grid(row=row, column=0, sticky='nw', pady=(6, 0),
+        ttk.Label(self, text=label, width=self.label_width).grid(row=row, column=0, sticky='nw', pady=(8, 0),
                                                                  padx=(0, 12))
         widget.grid(row=row, column=1, sticky='ew')
         if hint:
@@ -36,7 +36,7 @@ class Form(ttk.Frame):
         error = ttk.Label(self, style='Danger.TLabel')
         error.grid(row=row + 2, column=1, sticky='w', pady=(3, 0))
         error.grid_remove()
-        ttk.Frame(self, height=10).grid(row=row + 3, column=0)
+        ttk.Frame(self, height=12).grid(row=row + 3, column=0)
         self._row += 4
         self.fields[key] = {'widget': widget, 'var': variable, 'error': error, 'validate': validate}
         return widget

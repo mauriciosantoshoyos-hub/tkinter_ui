@@ -57,7 +57,7 @@ bump the version (major = breaking change), then re-copy `tkui/` into each proje
 | Header | `header_bar(root, title, subtitle, logo='§')` · `ThemeSelector(parent)` · `FontSizeButtons(parent)` |
 | Pages | `page(notebook)` · `page_header(frame, title, hint)` → actions frame · `card(parent, title, hint)` → inner frame (`.card` is the border) · `balance_pane(pane, fraction)` |
 | Icons | `IconSet(root, art=None)` · `.add_tab(nb, frame, text, icon)` · `.image(name, role='fg'\|'muted'\|'accent'\|'on_accent')` · 16×16 ASCII art in `ICONS` |
-| Data | `card_table(parent, [(key, label, width)], tree=False, sortable=True)` → (frame, tree) · `sort_table` · `fit_table` · `card_text(parent, serif=False, editable=False)` → (frame, text) · `set_text` · `set_rich(text, [(str, tags)])` |
+| Data | `card_table(parent, [(key, label, width)], tree=False, sortable=True)` → (frame, tree) · even/odd row stripes · last column stretches · `sort_table` · `fit_table` · `card_text(parent, serif=False, editable=False)` → (frame, text) · `set_text` · `set_rich(text, [(str, tags)])` |
 | Chat | `ChatTranscript(parent, on_cite=fn(n))` · `.user(text)` · `.begin_answer()` / `.update_answer(body)` / `.finish_answer([(n, title)])` · `.answer(body, sources=...)` · `.clear()` |
 | Forms | `Form(parent)` · `.entry/.combo/.check/.radios(key, label, …, validate=fn)` · `.validate()` · `.values()` · `.set_error(key, msg)` · `required(msg)` · `SearchBox(parent, on_search, placeholder, live=False)` |
 | Toolbar / nav | `Toolbar(parent)` · `.button(text, cmd, primary=False, icon=, icons=)` · `.separator()` · `.spacer()` · `.add(widget)` · `SidebarList(parent, [(key, label, badge?), ('-', 'Section')], on_select)` |
@@ -65,8 +65,8 @@ bump the version (major = breaking change), then re-copy `tkui/` into each proje
 | Threads | `Worker(root, on_busy=status.busy)` · `.submit(work, done(result, error))` · `.post(fn, *args)` from threads · `.close()` |
 | Hover help | `TooltipManager(root, enabled=True, delay=500)` · `.attach(widget, description)` · `.set_enabled(bool)` · `.close()` |
 
-ttk styles you can use directly: `Accent.TButton` (one per area), `Header.TButton`,
-`Toolbar.TButton`, `Card.TFrame`, `Heading/Title/Muted.TLabel`,
+ttk styles you can use directly: `Accent.TButton` (one per area; solid fill), `TButton` (ghost),
+`Header.TButton`, `Toolbar.TButton`, `Card.TFrame`, `Heading/Title/Muted.TLabel`,
 `Card/CardMuted/CardHeading.TLabel`, `Success/Warning/Danger.TLabel` (and `Card…`
 variants), `Card.TCheckbutton`, `Card.TRadiobutton`, `Header.TCombobox`.
 Text tags: `title heading serif muted label bold link chip success warning danger`.

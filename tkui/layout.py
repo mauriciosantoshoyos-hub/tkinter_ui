@@ -10,9 +10,11 @@ def header_bar(root, title, subtitle='', logo='§'):
     """App header band: accent logo badge, serif title, muted subtitle, separator.
     Pack ``Header.TButton``s, ``ThemeSelector`` or ``FontSizeButtons`` into the
     returned frame with side='right'."""
-    bar = ttk.Frame(root, style='Header.TFrame', padding=(18, 12))
+    bar = ttk.Frame(root, style='Header.TFrame', padding=(20, 14))
     bar.pack(fill='x')
-    ttk.Label(bar, text=logo, style='Logo.TLabel').pack(side='left', fill='y')
+    badge = ttk.Frame(bar, style='Header.TFrame')
+    badge.pack(side='left', fill='y')
+    ttk.Label(badge, text=logo, style='Logo.TLabel').pack(expand=True)
     brand = ttk.Frame(bar, style='Header.TFrame')
     brand.pack(side='left', padx=(12, 0))
     ttk.Label(brand, text=title, style='Header.TLabel').pack(anchor='w')
@@ -25,7 +27,7 @@ def header_bar(root, title, subtitle='', logo='§'):
 def page_header(frame, title, hint=''):
     """Serif page title + muted hint; returns the right-hand action frame."""
     bar = ttk.Frame(frame)
-    bar.pack(fill='x', pady=(0, 12))
+    bar.pack(fill='x', pady=(0, 14))
     text = ttk.Frame(bar)
     text.pack(side='left', fill='x', expand=True)
     ttk.Label(text, text=title, style='Heading.TLabel').pack(anchor='w')
@@ -38,10 +40,10 @@ def page_header(frame, title, hint=''):
 
 def page(notebook):
     """Standard padded tab page."""
-    return ttk.Frame(notebook, padding=(16, 14))
+    return ttk.Frame(notebook, padding=(20, 16))
 
 
-def card(parent, title=None, hint=None, padding=(16, 14)):
+def card(parent, title=None, hint=None, padding=(18, 16)):
     """Bordered surface panel. Use Card.* label/check styles inside it.
     Returns the inner content frame (pack the card with ``frame.card``)."""
     outer = ttk.Frame(parent, style='Card.TFrame', padding=padding)
@@ -68,7 +70,7 @@ class StatusBar(ttk.Frame):
     bottom) so it stays visible at small window sizes."""
 
     def __init__(self, root, text='Ready'):
-        super().__init__(root, style='Status.TFrame', padding=(18, 6))
+        super().__init__(root, style='Status.TFrame', padding=(20, 7))
         self.pack(side='bottom', fill='x')
         ttk.Separator(root).pack(side='bottom', fill='x')
         self.var = tk.StringVar(value=text)
@@ -96,7 +98,7 @@ class StatusBar(ttk.Frame):
 class Toolbar(ttk.Frame):
     """A card-coloured action row: buttons, separators, a spacer, any widget."""
 
-    def __init__(self, parent, padding=(6, 5)):
+    def __init__(self, parent, padding=(8, 6)):
         super().__init__(parent, style='Toolbar.TFrame', padding=padding)
         self._column = 0
         self.rowconfigure(0, weight=1)

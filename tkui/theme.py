@@ -222,29 +222,31 @@ def apply_styles(root, c, size):
         style.configure(name, background=bg, foreground=fg, **({'font': face} if face else {}))
         if name != 'TLabel':
             style.map(name, background=[], foreground=[])
-    style.configure('Logo.TLabel', padding=(10, 0), anchor='center')
+    style.configure('Logo.TLabel', padding=(9, 5), anchor='center')
     style.configure('SidebarBadge.TLabel', padding=(7, 1))
-    style.configure('SidebarItem.TLabel', padding=(8, 7))
-    style.configure('SidebarItemHover.TLabel', padding=(8, 7))
-    style.configure('SidebarItemActive.TLabel', padding=(8, 7))
-    style.configure('SidebarSection.TLabel', padding=(12, 10, 8, 4))
+    style.configure('SidebarItem.TLabel', padding=(10, 8))
+    style.configure('SidebarItemHover.TLabel', padding=(10, 8))
+    style.configure('SidebarItemActive.TLabel', padding=(10, 8))
+    style.configure('SidebarSection.TLabel', padding=(14, 12, 10, 6))
     style.configure('TSeparator', background=c['border'])
     style.configure('TLabelframe', background=c['bg'], bordercolor=c['border'], lightcolor=c['bg'],
                     darkcolor=c['bg'])
     style.configure('TLabelframe.Label', background=c['bg'], foreground=c['muted'], font='UISmallBold')
 
     # Buttons: Clam state maps beat the global palette, so map text AND fill
-    # (incl. light/darkcolor) explicitly, disabled first.
-    fill = [('disabled', c['bg']), ('pressed', c['select']), ('active', c['select'])]
+    # (incl. light/darkcolor) explicitly, disabled first. Secondary buttons are
+    # ghost (surface fill) so the Accent button is the only solid block of colour.
+    fill = [('disabled', c['bg']), ('pressed', c['select']), ('active', c['raised'])]
     text = [('disabled', c['muted']), ('pressed', c['fg']), ('active', c['fg'])]
-    style.configure('TButton', padding=(12, 6), background=c['raised'], foreground=c['fg'],
-                    bordercolor=c['border'], lightcolor=c['raised'], darkcolor=c['raised'], focuscolor=c['raised'])
+    style.configure('TButton', padding=(14, 7), background=c['surface'], foreground=c['fg'],
+                    bordercolor=c['border'], lightcolor=c['surface'], darkcolor=c['surface'], focuscolor=c['surface'],
+                    width=0)
     style.map('TButton', background=fill, foreground=text, lightcolor=fill, darkcolor=fill,
               bordercolor=[('disabled', c['border']), ('focus', c['accent']), ('active', c['accent'])])
     accent = [('disabled', c['bg']), ('pressed', c['accent_press']), ('active', c['accent_hover'])]
-    style.configure('Accent.TButton', background=c['accent_fill'], foreground=c['on_accent'],
+    style.configure('Accent.TButton', padding=(14, 7), background=c['accent_fill'], foreground=c['on_accent'],
                     bordercolor=c['accent_fill'], lightcolor=c['accent_fill'], darkcolor=c['accent_fill'],
-                    focuscolor=c['accent_fill'], font='UIBold')
+                    focuscolor=c['accent_fill'], font='UIBold', width=0)
     style.map('Accent.TButton', background=accent, lightcolor=accent, darkcolor=accent,
               foreground=[('disabled', c['muted']), ('pressed', c['on_accent']), ('active', c['on_accent'])],
               bordercolor=[('disabled', c['border']), ('pressed', c['accent_press']),
@@ -294,24 +296,26 @@ def apply_styles(root, c, size):
                       foreground=[('disabled', c['muted']), ('active', c['fg'])])
 
     # Notebook: flat tabs; selected tab matches the page bg, has a border and an
-    # accent top edge, and grows (set BOTH base and selected padding).
+    # accent top edge. Set BOTH base and selected padding to the same values so
+    # Clam cannot shrink the selected tab (and so the tab does not jump).
+    tab_pad = (16, 8)
     style.configure('TNotebook', background=c['bg'], bordercolor=c['border'], lightcolor=c['bg'],
-                    darkcolor=c['bg'], tabmargins=(0, 6, 0, 0))
-    style.configure('TNotebook.Tab', padding=(14, 6), background=c['bg'], foreground=c['muted'],
+                    darkcolor=c['bg'], tabmargins=(4, 8, 4, 0))
+    style.configure('TNotebook.Tab', padding=tab_pad, background=c['bg'], foreground=c['muted'],
                     bordercolor=c['bg'], lightcolor=c['bg'], darkcolor=c['bg'], focuscolor=c['bg'])
-    style.map('TNotebook.Tab', padding=[('selected', (20, 9))],
+    style.map('TNotebook.Tab', padding=[('selected', tab_pad)],
               background=[('selected', c['bg']), ('active', c['raised'])],
               foreground=[('selected', c['fg']), ('active', c['fg'])],
-              lightcolor=[('selected', c['accent_fill'])],
+              lightcolor=[('selected', c['accent'])],
               bordercolor=[('selected', c['border']), ('active', c['raised'])],
               focuscolor=[('selected', c['bg'])])
 
     # Tables: card-coloured, roomy rows, small bold muted headings.
     style.configure('Treeview', background=c['surface'], fieldbackground=c['surface'], foreground=c['fg'],
                     bordercolor=c['surface'], lightcolor=c['surface'], darkcolor=c['surface'],
-                    rowheight=size * 2 + 12, borderwidth=0)
+                    rowheight=size * 2 + 14, borderwidth=0)
     style.map('Treeview', background=[('selected', c['select'])], foreground=[('selected', c['fg'])])
-    style.configure('Treeview.Heading', background=c['surface'], foreground=c['muted'], padding=(8, 7),
+    style.configure('Treeview.Heading', background=c['surface'], foreground=c['muted'], padding=(10, 8),
                     font='UISmallBold', bordercolor=c['border'], lightcolor=c['surface'],
                     darkcolor=c['border'], relief='flat')
     heading = [('disabled', c['surface']), ('pressed', c['select']), ('active', c['raised'])]
@@ -328,8 +332,8 @@ def apply_styles(root, c, size):
         thumb = [('disabled', c['trough']), ('pressed', c['accent']), ('active', c['muted'])]
         style.map(name, background=thumb, lightcolor=thumb, darkcolor=thumb)
     style.configure('TProgressbar', background=c['accent_fill'], troughcolor=c['raised'],
-                    bordercolor=c['header'], lightcolor=c['accent_fill'], darkcolor=c['accent_fill'], thickness=6)
-    style.configure('TScale', background=c['accent_fill'], troughcolor=c['raised'], bordercolor=c['border'],
+                    bordercolor=c['raised'], lightcolor=c['accent_fill'], darkcolor=c['accent_fill'], thickness=4)
+    style.configure('TScale', background=c['accent_fill'], troughcolor=c['raised'], bordercolor=c['raised'],
                     lightcolor=c['accent_fill'], darkcolor=c['accent_fill'])
     style.map('TScale', background=[('active', c['accent_hover'])])
     style.configure('TPanedwindow', background=c['bg'])

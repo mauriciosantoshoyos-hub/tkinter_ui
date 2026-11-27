@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import font, ttk
 
-from .theme import ensure_fonts, paint_new
+from .theme import ensure_fonts, get_manager, paint_new
 
 
 def card_table(parent, columns=(), tree=False, tree_heading='', height=12, sortable=True,
@@ -26,11 +26,54 @@ def card_table(parent, columns=(), tree=False, tree_heading='', height=12, sorta
     if tree:
         widget.heading('#0', text=tree_heading, anchor='w')
         widget.column('#0', width=280, minwidth=160, stretch=False)
-    for key, label, width in columns:
+    for index, (key, label, width) in enumerate(columns):
         widget.heading(key, text=label, anchor='w',
                        command=(lambda k=key: sort_table(widget, k)) if sortable else '')
-        widget.column(key, width=width, minwidth=min(width, 60), stretch=False)
+        widget.column(key, width=width, minwidth=min(width, 60), stretch=index == len(columns) - 1)
+    _watch_stripes(widget)
     return frame, widget
+
+
+def _mix(first, second, amount):
+    channels = [round(int(first[i:i + 2], 16) * (1 - amount) + int(second[i:i + 2], 16) * amount)
+                for i in (1, 3, 5)]
+    return '#{:02x}{:02x}{:02x}'.format(*channels)
+
+
+def _restripe(tree):
+    try:
+        colors = get_manager(tree).colors
+    except RuntimeError:
+        return
+    tree.tag_configure('even', background=colors['surface'])
+    tree.tag_configure('odd', background=_mix(colors['surface'], colors['raised'], 0.55))
+    for index, iid in enumerate(tree.get_children('')):
+        tags = [tag for tag in tree.item(iid, 'tags') if tag not in ('even', 'odd')]
+        tags.append('odd' if index % 2 else 'even')
+        tree.item(iid, tags=tags)
+
+
+def _watch_stripes(tree):
+    tree._tkui_stripes = True
+    insert, delete = tree.insert, tree.delete
+
+    def wrapped_insert(*args, **kwargs):
+        iid = insert(*args, **kwargs)
+        _restripe(tree)
+        return iid
+
+    def wrapped_delete(*args, **kwargs):
+        result = delete(*args, **kwargs)
+        if tree.winfo_exists():
+            _restripe(tree)
+        return result
+
+    tree.insert = wrapped_insert
+    tree.delete = wrapped_delete
+    try:
+        get_manager(tree).subscribe(lambda colors: tree.winfo_exists() and _restripe(tree))
+    except RuntimeError:
+        pass
 
 
 def _sort_key(value):
@@ -49,15 +92,18 @@ def sort_table(widget, key):
     for index, (_, item) in enumerate(rows):
         widget.move(item, '', index)
     widget._tkui_sort = key, reverse
+    if getattr(widget, '_tkui_stripes', False):
+        _restripe(widget)
 
 
 def fit_table(widget, maximum=1000):
     """Size columns to their data, not the viewport: horizontal scroll reveals long values."""
     measure = font.nametofont('TkDefaultFont').measure
-    for key in widget['columns']:
+    keys = list(widget['columns'])
+    for index, key in enumerate(keys):
         values = [widget.heading(key, 'text'), *[widget.set(item, key) for item in widget.get_children()]]
         width = min(maximum, max(70, max((measure(str(value)) for value in values), default=0) + 24))
-        widget.column(key, width=width, minwidth=min(width, 120), stretch=False)
+        widget.column(key, width=width, minwidth=min(width, 120), stretch=index == len(keys) - 1)
 
 
 def card_text(parent, height=12, editable=False, serif=False, wrap='word'):
@@ -65,7 +111,7 @@ def card_text(parent, height=12, editable=False, serif=False, wrap='word'):
     Read-only panes are filled with ``set_text``/``set_rich``. Returns (frame, text)."""
     frame = ttk.Frame(parent, style='Card.TFrame', padding=1)
     ensure_fonts(parent)
-    widget = tk.Text(frame, wrap=wrap, height=height, padx=18, pady=14, relief='flat', spacing2=2,
+    widget = tk.Text(frame, wrap=wrap, height=height, padx=20, pady=16, relief='flat', spacing2=3,
                      font='UISerif' if serif else 'TkTextFont', undo=editable,
                      state='normal' if editable else 'disabled', highlightthickness=0, borderwidth=0)
     bar = ttk.Scrollbar(frame, orient='vertical', command=widget.yview)

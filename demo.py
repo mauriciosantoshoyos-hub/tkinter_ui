@@ -324,7 +324,7 @@ class Gallery:
         box_frame, self.composer = tkui.card_text(composer, height=3, editable=True)
         box_frame.pack(side='left', fill='x', expand=True)
         self.ask_button = ttk.Button(composer, text='Ask', style='Accent.TButton', command=self.ask)
-        self.ask_button.pack(side='left', padx=(10, 0), fill='y')
+        self.ask_button.pack(side='left', padx=(10, 0), anchor='s', ipady=8)
         self.composer.bind('<Return>', lambda e: (self.ask(), 'break')[-1])
         self.composer.bind('<Shift-Return>', lambda e: None)
         self.chat = tkui.ChatTranscript(frame, on_cite=lambda n: tkui.toast(

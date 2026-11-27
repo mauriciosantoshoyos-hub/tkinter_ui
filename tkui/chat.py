@@ -54,7 +54,7 @@ class ChatTranscript:
         self.text.insert('end', self.user_label + '\n', ('role', 'role-user'))
         bubble = tk.Frame(self.text, bd=0, highlightthickness=0, bg=colors['user_bubble'])
         bubble.bubble_role = 'user'
-        label = bubble.bubble_label = tk.Label(bubble, text=content, justify='left', anchor='w', padx=14, pady=10,
+        label = bubble.bubble_label = tk.Label(bubble, text=content, justify='left', anchor='w', padx=16, pady=12,
                                                font='TkTextFont', bg=colors['user_bubble'], fg=colors['fg'],
                                                wraplength=self._wrap())
         label.pack()

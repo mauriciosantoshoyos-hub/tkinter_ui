@@ -148,6 +148,12 @@ def test_table_heading_click_sorts_numbers_and_reverses(root, manager, run):
     assert [table.set(i, 'amount') for i in table.get_children()] == ['1,000', '200', '30']
     tkui.fit_table(table)
     assert int(table.column('name', 'width')) >= 70
+    assert [table.item(i, 'tags') for i in table.get_children()] == [('even',), ('odd',), ('even',)]
+    odd = table.tag_configure('odd')['background']
+    even = table.tag_configure('even')['background']
+    assert even == manager.colors['surface'] and odd != even
+    last = table['columns'][-1]
+    assert str(table.column(last, 'stretch')) in ('1', 'true', 'True')
 
 
 def test_set_rich_keeps_state(root, manager):
