@@ -145,6 +145,30 @@ page or inside a fixed-height area, wrap it: `outer, inner = tkui.scrollable(par
 = tkui.Form(inner)`. Test enlarged font sizes and small windows; a hidden control is as broken
 as a missing one.
 
+## Accessibility
+
+Desktop Tk has no ARIA, but several widgets borrow the industry-standard conventions from
+[WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/) and the
+[WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/) since they describe the
+behavior users (and Section 508-covered agencies, whose [ICT Testing Baseline](https://www.section508.gov/test/ict-testing-baseline-portfolio/)
+still tests against WCAG 2.0 A/AA but cites the clearer WCAG 2.2 "Understanding" text) already
+expect from a dialog, a tooltip, or a button:
+
+- **Dialog (Modal) pattern.** `Dialog.show()` traps Tab/Shift+Tab inside the dialog (via a
+  local `grab_set`, wrapping at the first/last focusable descendant), opens with focus on the
+  dialog's default button, and restores focus to whatever invoked it once closed — never
+  dumping a keyboard user back at the window root. `Dialog.present()` (the non-blocking
+  variant) sets and restores focus the same way, without the grab, so it keeps working inside
+  a caller's own event loop.
+- **Tooltip pattern.** Tooltips now appear on keyboard focus (`<FocusIn>`), not only on mouse
+  hover, so keyboard-only users get the same help text sighted mouse users do; they still
+  close on blur, click, Escape/any keypress, or the pointer leaving.
+- **Target Size (SC 2.5.8, WCAG 2.2 AA).** Interactive controls keep a hit area of at least
+  24×24 px; the `Toast` close "×" was padded up from 18×15 to meet this.
+- **Timing Adjustable (SC 2.2.1)** and **Content on Hover or Focus (SC 1.4.13).** `Toast`
+  pauses its auto-dismiss timer while hovered and resumes the full duration on leave, so timed
+  content doesn't disappear mid-read.
+
 ## Tests
 
 ```

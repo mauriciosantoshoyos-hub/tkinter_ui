@@ -17,7 +17,7 @@ Themes are JSON files in ``tkui/themes`` (add more with ``ThemeManager(theme_dir
 """
 # Bump on every change to the master copy (/opt/data/tkinter_ui) so copies in
 # projects can be compared with it: MAJOR = breaking API change.
-__version__ = '1.6.0'
+__version__ = '1.7.0'
 
 from .chat import ChatTranscript  # noqa: E402
 from .data import card_table, card_text, fit_table, set_rich, set_text, sort_table

@@ -27,7 +27,9 @@ class Toast(ttk.Frame):
         head.pack(fill='x')
         self.title_label = ttk.Label(head, text=title, style='Toast.TLabel')
         self.title_label.pack(side='left')
-        close = ttk.Label(head, text='×', style='ToastClose.TLabel', cursor='hand2', padding=(8, 0, 2, 0))
+        # padding pads the hit area to >=24x24 CSS px (WCAG 2.2 SC 2.5.8 Target
+        # Size Minimum); the "×" glyph itself stays visually small.
+        close = ttk.Label(head, text='×', style='ToastClose.TLabel', cursor='hand2', padding=(11, 5, 5, 5))
         close.pack(side='right')
         if message:
             ttk.Label(body, text=message, style='ToastBody.TLabel', wraplength=width - 40,
@@ -153,12 +155,23 @@ class Dialog(tk.Toplevel):
         except tk.TclError:
             pass
         self.destroy()
+        # WAI-ARIA APG Dialog (Modal) pattern: return focus to whatever had it
+        # before the dialog opened, so a keyboard user resumes where they left
+        # off instead of losing their place to the window root.
+        invoker = getattr(self, '_invoker', None)
+        if invoker is not None:
+            try:
+                if invoker.winfo_exists():
+                    invoker.focus_set()
+            except tk.TclError:
+                pass
 
     def present(self):
         """Centre over the parent window and show (non-blocking)."""
         paint_new(self)
         self.update_idletasks()
         top = self.parent.winfo_toplevel()
+        self._invoker = top.focus_get()
         # Best-effort cap: leaves room for the title/message/buttons without
         # measuring their exact height; a body that already fits is unaffected.
         self._body_container.set_max_height(max(160, int(top.winfo_screenheight() * 0.55)))
@@ -175,7 +188,12 @@ class Dialog(tk.Toplevel):
         """Modal: blocks until closed; returns the chosen value."""
         self.present()
         self.wait_visibility()
-        self.grab_set()
+        # Local grab: keeps Tab/Shift+Tab (and clicks) confined to the dialog,
+        # per the APG Dialog (Modal) pattern, while show() blocks.
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
         self.wait_window()
         return self.result
 

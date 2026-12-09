@@ -68,7 +68,11 @@ class _Tooltip:
     def __init__(self, manager, widget, text):
         self.manager, self.widget, self.text = manager, widget, text
         self.window = self.label = self._job = None
+        # Shown on mouse hover AND keyboard focus (WAI-ARIA APG Tooltip pattern:
+        # "a tooltip ... displays ... when the element receives keyboard focus
+        # or the mouse hovers over it") so keyboard-only users get the same help.
         self._bindings = {'<Enter>': widget.bind('<Enter>', self._schedule, add='+'),
+                          '<FocusIn>': widget.bind('<FocusIn>', self._schedule, add='+'),
                           '<Destroy>': widget.bind('<Destroy>', self._destroyed, add='+')}
         for sequence in ('<Leave>', '<ButtonPress>', '<KeyPress>', '<FocusOut>', '<Unmap>'):
             self._bindings[sequence] = widget.bind(sequence, self.hide, add='+')
