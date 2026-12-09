@@ -53,17 +53,34 @@ ICONS = {
 }
 
 
-def icon_data(rows):
-    """Convert ASCII art ('#' = ink) to 16x16 XBM data."""
+def icon_data(rows, scale=1):
+    """Convert 16x16 ASCII art ('#' = ink) to ``scale``x XBM data.
+
+    Nearest-neighbour pixel replication: crisp integer upscaling for HiDPI
+    displays instead of leaving a fixed 16px bitmap for Tk to blur-stretch."""
     rows = (list(rows) + [''] * 16)[:16]
+    size = 16 * scale
     data = []
     for row in rows:
         bits = row.ljust(16)[:16]
-        for start in (0, 8):
-            data.append(sum(1 << n for n, ch in enumerate(bits[start:start + 8]) if ch == '#'))
+        scaled_row = ''.join(ch * scale for ch in bits)
+        for _ in range(scale):
+            for start in range(0, size, 8):
+                chunk = scaled_row[start:start + 8]
+                data.append(sum(1 << n for n, ch in enumerate(chunk) if ch == '#'))
     # Tk's XBM reader needs whitespace after the opening brace.
-    return ('#define icon_width 16\n#define icon_height 16\nstatic unsigned char icon_bits[] = {\n'
+    return (f'#define icon_width {size}\n#define icon_height {size}\nstatic unsigned char icon_bits[] = {{\n'
             + ', '.join(f'0x{b:02x}' for b in data) + '};')
+
+
+def _display_scale(widget):
+    """Best-effort integer upscale factor for the widget's display, derived
+    from Tk's own ``scaling`` (pixels per point; ~1.333 at the 96dpi baseline)."""
+    try:
+        scaling = float(widget.tk.call('tk', 'scaling'))
+    except tk.TclError:
+        return 1
+    return max(1, round(scaling / 1.333))
 
 
 class IconSet:
@@ -76,7 +93,8 @@ class IconSet:
         root = widget.nametowidget('.')
         self.manager = get_manager(root)
         self.art = {**ICONS, **(art or {})}
-        self.images = {name: {role: tk.BitmapImage(master=root, data=icon_data(rows)) for role in self.ROLES}
+        scale = _display_scale(root)
+        self.images = {name: {role: tk.BitmapImage(master=root, data=icon_data(rows, scale)) for role in self.ROLES}
                        for name, rows in self.art.items()}
         self.manager.subscribe(self.recolor)
         self.recolor(self.manager.colors)

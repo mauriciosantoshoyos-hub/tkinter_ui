@@ -20,6 +20,7 @@ import tkinter as tk
 from tkinter import ttk
 import tkui
 
+tkui.ensure_dpi_awareness()      # before the first native window (no-op off Windows)
 root = tk.Tk()
 manager = tkui.ThemeManager(root, theme='house-dark', size=11)
 
@@ -44,6 +45,14 @@ Persist `manager.state()` (`{'theme': id, 'size': n}`) and pass it back to
 `ThemeManager(root, **state)`. `ThemeSelector(on_change=...)` and
 `FontSizeButtons(on_change=...)` give you the new state to save.
 
+Call `tkui.ensure_dpi_awareness()` once, before the first `tk.Tk()` (and before any
+other native window your app opens). It's a no-op off Windows — Tk reads the display
+scale itself on X11/Wayland/macOS — but on Windows an unaware process gets OS
+bitmap-stretched instead of rendering at the real resolution. `IconSet` reads Tk's
+`scaling` at construction time and renders its bitmaps at a matching integer multiple,
+so icons stay crisp; it does not re-scale if the window later moves to a monitor with
+a different scale factor (Tk itself doesn't notify for that either).
+
 Run the gallery: `python3 demo.py [--theme nord] [--size 12]`.
 
 `tkui.__version__` identifies a copy. This folder is the master copy: make fixes here,
@@ -53,15 +62,15 @@ bump the version (major = breaking change), then re-copy `tkui/` into each proje
 
 | Area | API |
 |---|---|
-| Theme | `ThemeManager(root, theme, size, theme_dirs=())` · `.apply(theme=None, size=None)` · `.set_size(±1)` · `.subscribe(fn(colors))` · `.repaint(widget)` · `.names()` · `.colors` |
-| Header | `header_bar(root, title, subtitle, logo='§')` · `ThemeSelector(parent)` · `FontSizeButtons(parent)` |
-| Pages | `page(notebook)` · `page_header(frame, title, hint)` → actions frame · `card(parent, title, hint)` → inner frame (`.card` is the border) · `balance_pane(pane, fraction)` |
-| Icons | `IconSet(root, art=None)` · `.add_tab(nb, frame, text, icon)` · `.image(name, role='fg'\|'muted'\|'accent'\|'on_accent')` · 16×16 ASCII art in `ICONS` |
+| Theme | `ThemeManager(root, theme, size, theme_dirs=())` · `.apply(theme=None, size=None)` · `.set_size(±1)` · `.reset_size()` · `.subscribe(fn(colors))` · `.repaint(widget)` · `.names()` · `.colors` |
+| Header | `header_bar(root, title, subtitle, logo='§')` · `ThemeSelector(parent)` · `FontSizeButtons(parent, reset=True)` |
+| Pages | `page(notebook)` · `page_header(frame, title, hint)` → actions frame · `card(parent, title, hint)` → inner frame (`.card` is the border) · `balance_pane(pane, fraction)` · `scrollable(parent, max_height=, bg_key=, inner_style=)` → (outer, inner) a vertically scrollable area whose scrollbar only appears once content overflows |
+| Icons | `IconSet(root, art=None)` · `.add_tab(nb, frame, text, icon)` · `.image(name, role='fg'\|'muted'\|'accent'\|'on_accent')` · 16×16 ASCII art in `ICONS`, rendered at an integer multiple of Tk's reported display scale |
 | Data | `card_table(parent, [(key, label, width)], tree=False, sortable=True)` → (frame, tree) · even/odd row stripes · last column stretches · `sort_table` · `fit_table` · `card_text(parent, serif=False, editable=False)` → (frame, text) · `set_text` · `set_rich(text, [(str, tags)])` |
 | Chat | `ChatTranscript(parent, on_cite=fn(n))` · `.user(text)` · `.begin_answer()` / `.update_answer(body)` / `.finish_answer([(n, title)])` · `.answer(body, sources=...)` · `.clear()` |
 | Forms | `Form(parent)` · `.entry/.combo/.check/.radios(key, label, …, validate=fn)` · `.validate()` · `.values()` · `.set_error(key, msg)` · `required(msg)` · `SearchBox(parent, on_search, placeholder, live=False)` |
 | Toolbar / nav | `Toolbar(parent)` · `.button(text, cmd, primary=False, icon=, icons=)` · `.separator()` · `.spacer()` · `.add(widget)` · `SidebarList(parent, [(key, label, badge?), ('-', 'Section')], on_select)` |
-| Feedback | `toast(widget, title, message, kind='info'\|'success'\|'warning'\|'error', duration=3500)` · `Dialog(parent, title, message, buttons=[(text, value)], default, cancel)` (`.body`, `.present()`, `.show()`) · `ask(...)` → bool · `inform(...)` · `StatusBar(root)` `.set(text)` `.busy(flag, text)` |
+| Feedback | `toast(widget, title, message, kind='info'\|'success'\|'warning'\|'error', duration=3500)` (auto-dismiss pauses while hovered) · `Dialog(parent, title, message, buttons=[(text, value)], default, cancel)` (`.body`, `.present()`, `.show()`) · `ask(...)` → bool · `inform(...)` · `StatusBar(root)` `.set(text)` `.busy(flag, text)` |
 | Threads | `Worker(root, on_busy=status.busy)` · `.submit(work, done(result, error))` · `.post(fn, *args)` from threads · `.close()` |
 | Hover help | `TooltipManager(root, enabled=True, delay=500)` · `.attach(widget, description)` · `.set_enabled(bool)` · `.close()` |
 
@@ -123,6 +132,18 @@ Check them with `tkui.audit(tkui.load_theme(path))`, which returns a list of pro
 - Never touch Tk inside `Worker.submit` work functions. Capture the inputs first and send updates with `worker.post`.
 - Classic Tk widgets (Text, Listbox, Canvas, Menu) are repainted on every apply. Give a custom widget a
   `_tkui_repaint(colors)` method, or use `manager.subscribe`.
+
+## Clipping and scrolling
+
+Nothing in the library clips silently: `card_table`/`card_text` (and `ChatTranscript`,
+built on `card_text`) have their own scrollbars, `Dialog.body` and `SidebarList` sit in a
+`scrollable()` area (scrollbar hidden until content actually overflows), and `FontSizeButtons`
+can push text well past a layout's original design size. `Form`, `Toolbar` and a plain
+`page()` do **not** scroll themselves — they're meant to be sized by their container. If you
+put a `Form` with many fields, a long `Toolbar`, or any other growable content on a notebook
+page or inside a fixed-height area, wrap it: `outer, inner = tkui.scrollable(parent); your_form
+= tkui.Form(inner)`. Test enlarged font sizes and small windows; a hidden control is as broken
+as a missing one.
 
 ## Tests
 

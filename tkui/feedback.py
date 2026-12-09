@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+from .layout import scrollable
 from .theme import paint_new
 
 KINDS = {'info': 'Info', 'success': 'Success', 'warning': 'Warning', 'error': 'Error'}
@@ -9,7 +10,8 @@ KINDS = {'info': 'Info', 'success': 'Success', 'warning': 'Warning', 'error': 'E
 
 class Toast(ttk.Frame):
     """Small card in the window's bottom-right corner with a coloured kind stripe.
-    Stacks upward; click × (or anywhere) to dismiss; auto-dismisses after ``duration`` ms."""
+    Stacks upward; click × (or anywhere) to dismiss; auto-dismisses after ``duration`` ms
+    (hovering the toast pauses the timer, per WCAG 2.2.1, and resumes it on leave)."""
 
     def __init__(self, widget, title, message='', kind='info', duration=3500, bottom=56, width=320):
         if kind not in KINDS:
@@ -17,6 +19,7 @@ class Toast(ttk.Frame):
         top = widget.winfo_toplevel()
         super().__init__(top, style='Toast.TFrame', padding=1)
         self.top, self.kind, self.bottom = top, kind, bottom
+        self.duration = duration
         ttk.Frame(self, style=f'Toast{KINDS[kind]}.TFrame', width=4).pack(side='left', fill='y')
         body = ttk.Frame(self, style='ToastInner.TFrame', padding=(12, 10, 8, 10))
         body.pack(side='left', fill='both', expand=True)
@@ -31,20 +34,58 @@ class Toast(ttk.Frame):
                       justify='left').pack(anchor='w', pady=(3, 0))
         for item in (self, body, head, self.title_label, close, *body.winfo_children()):
             item.bind('<Button-1>', lambda e: self.dismiss())
+            if duration:
+                item.bind('<Enter>', self._pause, add='+')
+                item.bind('<Leave>', self._maybe_resume, add='+')
         stack = top.__dict__.setdefault('_tkui_toasts', [])
         stack.append(self)
         self._job = self.after(duration, self.dismiss) if duration else None
+        self._leave_check = None
         _restack(top)
 
     def dismiss(self):
         if self._job:
             self.after_cancel(self._job)
             self._job = None
+        if self._leave_check:
+            self.after_cancel(self._leave_check)
+            self._leave_check = None
         stack = getattr(self.top, '_tkui_toasts', [])
         if self in stack:
             stack.remove(self)
             self.destroy()
             _restack(self.top)
+
+    def _pause(self, event=None):
+        if self._job:
+            self.after_cancel(self._job)
+            self._job = None
+        if self._leave_check:
+            self.after_cancel(self._leave_check)
+            self._leave_check = None
+
+    def _maybe_resume(self, event=None):
+        # Moving between this toast's own children fires Leave/Enter too; only
+        # resume once the pointer has actually left the whole toast.
+        self._leave_check = self.after(30, self._resume_if_outside)
+
+    def _resume_if_outside(self):
+        self._leave_check = None
+        if not self.winfo_exists() or self._pointer_inside():
+            return
+        if not self._job:
+            self._job = self.after(self.duration, self.dismiss)
+
+    def _pointer_inside(self):
+        try:
+            widget = self.winfo_containing(*self.winfo_pointerxy())
+        except tk.TclError:
+            return False
+        while widget is not None:
+            if widget is self:
+                return True
+            widget = widget.master
+        return False
 
 
 def _restack(top):
@@ -87,8 +128,10 @@ class Dialog(tk.Toplevel):
         if message:
             self.message = ttk.Label(outer, text=message, wraplength=width - 44, justify='left')
             self.message.pack(anchor='w', pady=(6, 0))
-        self.body = ttk.Frame(outer)
-        self.body.pack(fill='both', expand=True, pady=(12, 0))
+        # Scrolls instead of clipping/off-screening when a caller packs more into
+        # ``body`` than fits (long content, many fields, large font size).
+        self._body_container, self.body = scrollable(outer, bg_key='bg')
+        self._body_container.pack(fill='both', expand=True, pady=(12, 0))
         row = ttk.Frame(outer)
         row.pack(fill='x', pady=(14, 0))
         self.buttons = {}
@@ -116,6 +159,10 @@ class Dialog(tk.Toplevel):
         paint_new(self)
         self.update_idletasks()
         top = self.parent.winfo_toplevel()
+        # Best-effort cap: leaves room for the title/message/buttons without
+        # measuring their exact height; a body that already fits is unaffected.
+        self._body_container.set_max_height(max(160, int(top.winfo_screenheight() * 0.55)))
+        self.update_idletasks()
         x = top.winfo_rootx() + max(0, (top.winfo_width() - self.winfo_reqwidth()) // 2)
         y = top.winfo_rooty() + max(0, (top.winfo_height() - self.winfo_reqheight()) // 3)
         self.geometry(f'+{x}+{y}')

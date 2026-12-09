@@ -6,6 +6,96 @@ from tkinter import ttk
 from .theme import get_manager
 
 
+def scrollable(parent, max_height=None, bg_key=None, inner_style=None, mousewheel=True):
+    """A vertically scrollable area for content that might not fit: pack/grid
+    widgets into the returned ``inner`` frame exactly as if it were a plain
+    ``ttk.Frame``, and put the returned ``outer`` frame wherever the content
+    frame would otherwise have gone (``outer.pack(fill='both', expand=True)``).
+
+    A scrollbar appears only once content actually exceeds the visible height
+    (or ``max_height`` in pixels, settable up front or later with
+    ``outer.set_max_height(px)``); it stays hidden for content that already
+    fits, so short content looks identical to a plain frame. The mouse wheel
+    (and Linux Button-4/5) scrolls while the pointer is over the area.
+
+    ``bg_key`` recolours the backing canvas from the theme on every apply
+    (e.g. ``'surface'`` to match a card, ``'bg'`` for the window background);
+    without it the canvas gets the library's default classic-widget colour.
+    ``inner_style`` sets the ttk style of the content frame (default 'TFrame'),
+    so it can match whatever surface it is replacing.
+    """
+    state = {'max_height': max_height}
+    outer = ttk.Frame(parent)
+    canvas = tk.Canvas(outer, highlightthickness=0, borderwidth=0, takefocus=False)
+    vbar = ttk.Scrollbar(outer, orient='vertical', command=canvas.yview)
+    canvas.configure(yscrollcommand=vbar.set)
+    canvas.pack(side='left', fill='both', expand=True)
+    inner = ttk.Frame(canvas, style=inner_style) if inner_style else ttk.Frame(canvas)
+    window = canvas.create_window((0, 0), window=inner, anchor='nw')
+
+    if bg_key:
+        def recolor(colors):
+            canvas.configure(bg=colors[bg_key])
+        canvas._tkui_repaint = recolor
+        try:
+            recolor(get_manager(canvas).colors)
+        except RuntimeError:
+            pass
+
+    def sync(event=None):
+        if not canvas.winfo_exists():
+            return
+        canvas.configure(scrollregion=canvas.bbox('all') or (0, 0, 0, 0))
+        width = canvas.winfo_width()
+        if width > 1:
+            canvas.itemconfigure(window, width=width)
+        content_height = inner.winfo_reqheight()
+        if state['max_height'] is not None:
+            canvas.configure(height=min(state['max_height'], max(content_height, 1)))
+        available = canvas.winfo_height()
+        needs_scroll = available > 1 and content_height > available
+        if needs_scroll and not vbar.winfo_manager():
+            vbar.pack(side='right', fill='y')
+        elif not needs_scroll and vbar.winfo_manager():
+            vbar.pack_forget()
+
+    def set_max_height(value):
+        state['max_height'] = value
+        sync()
+
+    inner.bind('<Configure>', sync, add='+')
+    canvas.bind('<Configure>', sync, add='+')
+    outer.after_idle(sync)
+
+    if mousewheel:
+        def on_wheel(event):
+            if event.num == 4:
+                canvas.yview_scroll(-3, 'units')
+            elif event.num == 5:
+                canvas.yview_scroll(3, 'units')
+            elif getattr(event, 'delta', 0):
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, 'units')
+            return 'break'
+
+        def grab(event=None):
+            for sequence in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+                canvas.bind_all(sequence, on_wheel)
+
+        def release(event=None):
+            for sequence in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
+                try:
+                    canvas.unbind_all(sequence)
+                except tk.TclError:
+                    pass
+
+        canvas.bind('<Enter>', grab, add='+')
+        canvas.bind('<Leave>', release, add='+')
+        canvas.bind('<Destroy>', release, add='+')
+
+    outer.canvas, outer.inner, outer.sync, outer.set_max_height = canvas, inner, sync, set_max_height
+    return outer, inner
+
+
 def header_bar(root, title, subtitle='', logo='§'):
     """App header band: accent logo badge, serif title, muted subtitle, separator.
     Pack ``Header.TButton``s, ``ThemeSelector`` or ``FontSizeButtons`` into the
@@ -129,7 +219,9 @@ class SidebarList(ttk.Frame):
     """Navigation list with section titles, count badges, hover and an accent stripe.
 
     items: [(key, label), (key, label, badge), ('-', 'Section title')]. Meant for
-    tens of entries (navigation); use card_table for data lists.
+    tens of entries (navigation); use card_table for data lists. Scrolls (with a
+    scrollbar that only appears once needed) rather than clipping entries that
+    don't fit the sidebar's height.
     """
 
     def __init__(self, parent, items=(), on_select=None, width=220):
@@ -139,20 +231,22 @@ class SidebarList(ttk.Frame):
         self.order = []
         self.selection = None
         self._hover = None
+        self._container, self._list = scrollable(self, bg_key='surface', inner_style='Sidebar.TFrame')
+        self._container.pack(fill='both', expand=True)
         self.bind('<Up>', lambda e: self.move(-1))
         self.bind('<Down>', lambda e: self.move(1))
         self.set_items(items)
 
     def set_items(self, items):
-        for child in self.winfo_children():
+        for child in self._list.winfo_children():
             child.destroy()
         self.rows, self.order, self.selection = {}, [], None
         for item in items:
             key, label, *rest = item
             if key == '-':
-                ttk.Label(self, text=label.upper(), style='SidebarSection.TLabel').pack(fill='x')
+                ttk.Label(self._list, text=label.upper(), style='SidebarSection.TLabel').pack(fill='x')
                 continue
-            row = ttk.Frame(self, style='SidebarItem.TFrame')
+            row = ttk.Frame(self._list, style='SidebarItem.TFrame')
             row.pack(fill='x')
             stripe = ttk.Frame(row, style='SidebarStripe.TFrame', width=3)
             stripe.pack(side='left', fill='y')
@@ -169,6 +263,7 @@ class SidebarList(ttk.Frame):
                     widget.bind('<Leave>', lambda e, k=key: self._set_hover(None))
             self.rows[key] = (row, stripe, text)
             self.order.append(key)
+        self._container.sync()
 
     def _paint(self, key):
         row, stripe, text = self.rows[key]
@@ -224,9 +319,12 @@ class ThemeSelector(ttk.Combobox):
 
 
 class FontSizeButtons(ttk.Frame):
-    """A− / A+ header buttons bound to the manager's text size."""
+    """A− / A+ / Reset header buttons bound to the manager's text size.
 
-    def __init__(self, parent, on_change=None, style='Header.TButton'):
+    ``reset`` restores the size the app constructed ``ThemeManager`` with
+    (``manager.default_size``); pass ``reset=False`` to omit that button."""
+
+    def __init__(self, parent, on_change=None, style='Header.TButton', reset=True):
         super().__init__(parent, style='Header.TFrame' if style == 'Header.TButton' else 'TFrame')
         self.manager = get_manager(parent)
         self.on_change = on_change
@@ -234,8 +332,17 @@ class FontSizeButtons(ttk.Frame):
         self.larger = ttk.Button(self, text='A+', style=style, command=lambda: self.change(1))
         self.smaller.pack(side='left', padx=2)
         self.larger.pack(side='left', padx=2)
+        self.reset_button = None
+        if reset:
+            self.reset_button = ttk.Button(self, text='Reset', style=style, command=self.reset)
+            self.reset_button.pack(side='left', padx=2)
 
     def change(self, delta):
         self.manager.set_size(delta)
+        if self.on_change:
+            self.on_change(self.manager.state())
+
+    def reset(self):
+        self.manager.reset_size()
         if self.on_change:
             self.on_change(self.manager.state())

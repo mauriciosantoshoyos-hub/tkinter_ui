@@ -10,12 +10,42 @@ Toplevel) recursively, calls ``widget._tkui_repaint(colors)`` hooks and then eve
 """
 import json
 import re
+import sys
 import tkinter as tk
 from dataclasses import dataclass, field
 from pathlib import Path
 from tkinter import font, ttk
 
 THEME_DIR = Path(__file__).resolve().parent / 'themes'
+
+
+def ensure_dpi_awareness():
+    """Opt in to per-monitor DPI awareness. Call once, before any ``tk.Tk()``
+    (and before any other native window a toolkit might open).
+
+    Tk itself already asks the OS for the display's scale and sizes fonts and
+    widgets accordingly, but on Windows a process that hasn't declared itself
+    DPI-aware gets bitmap-stretched by the OS instead, which blurs everything.
+    X11/Wayland and macOS don't have this failure mode, so this is a no-op
+    there. Never raises; returns whether awareness was actually set.
+    """
+    if sys.platform != 'win32':
+        return False
+    try:
+        import ctypes
+    except ImportError:
+        return False
+    for call in (
+        lambda: ctypes.windll.shcore.SetProcessDpiAwarenessContext(-4),  # PER_MONITOR_AWARE_V2
+        lambda: ctypes.windll.shcore.SetProcessDpiAwareness(2),  # PROCESS_PER_MONITOR_DPI_AWARE
+        lambda: ctypes.windll.user32.SetProcessDPIAware(),  # fallback, system-DPI-aware only
+    ):
+        try:
+            call()
+            return True
+        except (AttributeError, OSError):
+            continue
+    return False
 
 # Layers, back to front: header/status band < window bg < cards (surface) < raised
 # controls. Text colours keep >= 4.5:1 on every layer they are used on (tested).
@@ -424,6 +454,7 @@ class ThemeManager:
             raise KeyError(f'Unknown theme {theme!r}; available: {", ".join(self.themes)}')
         self.theme_id = theme
         self.size = max(MIN_SIZE, min(MAX_SIZE, int(size)))
+        self.default_size = self.size
         self._callbacks = []
         root._tkui_manager = self
         self._fonts()
@@ -470,6 +501,10 @@ class ThemeManager:
 
     def set_size(self, delta):
         return self.apply(size=self.size + delta)
+
+    def reset_size(self):
+        """Return text size to what the app passed to the constructor."""
+        return self.apply(size=self.default_size)
 
     def repaint(self, widget):
         """Repaint a freshly built Toplevel/subtree without a full restyle."""
