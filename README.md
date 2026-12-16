@@ -168,6 +168,14 @@ expect from a dialog, a tooltip, or a button:
 - **Timing Adjustable (SC 2.2.1)** and **Content on Hover or Focus (SC 1.4.13).** `Toast`
   pauses its auto-dismiss timer while hovered and resumes the full duration on leave, so timed
   content doesn't disappear mid-read.
+- **Contrast.** `audit(theme)` (also run per-theme in the test suite) checks every text colour
+  against every layer it's drawn on for >= 4.5:1 (SC 1.4.3; >= 7:1 for `high_contrast` themes),
+  and every non-text component — the scrollbar thumb against its track, a filled button against
+  the page — for >= 3:1 (SC 1.4.11). All 7 bundled themes pass both; two (`nord`,
+  `solarized-dark`) had their accent-button colours and every theme's scrollbar thumb adjusted
+  to meet 1.4.11 when this was added. Hairline card/panel borders are deliberately exempt: since
+  `header`/`bg`/`surface`/`raised` must already be four distinct colours, a panel's boundary is
+  conveyed by that colour change, not by the border being the only cue.
 
 ## Tests
 

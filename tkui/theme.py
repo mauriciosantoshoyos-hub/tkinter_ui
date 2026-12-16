@@ -134,6 +134,18 @@ TEXT_PAIRS = {
     'warning': ('bg', 'surface', 'raised'),
     'danger': ('bg', 'surface', 'raised'),
 }
+# Non-text UI components (WCAG 2.2 SC 1.4.11 Non-text Contrast): every pair
+# needs >= 3:1 against its background so the component's own boundary/fill is
+# perceivable, independent of any text drawn on it. Hairline card/panel
+# borders are deliberately NOT included here: header/bg/surface/raised are
+# already required (below) to be four distinct colours, so a panel's
+# boundary is conveyed by that background-colour change rather than by the
+# border being the sole cue; the border is reinforcement, not required
+# information.
+NONTEXT_PAIRS = {
+    'thumb': ('trough',),
+    'accent_fill': ('bg', 'surface'),
+}
 # The house look: dark body text stays soft (~9-10:1); near-white on near-black
 # (~15:1) was rejected as harsh. High-contrast themes are exempt.
 SOFT_DARK_RANGE = (7, 11.5)
@@ -149,6 +161,11 @@ def audit(theme):
             ratio = contrast(c[text], c[layer])
             if ratio < minimum:
                 problems.append(f'{text} on {layer}: {ratio:.2f} < {minimum}')
+    for component, layers in NONTEXT_PAIRS.items():
+        for layer in layers:
+            ratio = contrast(c[component], c[layer])
+            if ratio < 3:
+                problems.append(f'{component} on {layer}: {ratio:.2f} < 3 (non-text, SC 1.4.11)')
     if theme.dark and not theme.high_contrast:
         low, high = SOFT_DARK_RANGE
         for layer in SOFT_LAYERS:

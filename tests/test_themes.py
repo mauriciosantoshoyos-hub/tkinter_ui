@@ -45,6 +45,17 @@ def test_audit_flags_harsh_and_unreadable(tmp_path):
     assert any(p.startswith('muted on bg') for p in problems)
 
 
+def test_audit_flags_low_contrast_ui_components(tmp_path):
+    # WCAG 2.2 SC 1.4.11: a scrollbar thumb barely different from its track,
+    # or a filled button barely different from the page, must be flagged.
+    colors = dict(load_themes()['house-dark'].colors, thumb='#20242c', accent_fill='#1d1f26')
+    path = tmp_path / 'low_contrast.json'
+    path.write_text(json.dumps({'name': 'Low contrast', 'dark': True, 'colors': colors}))
+    problems = audit(load_theme(path))
+    assert any(p.startswith('thumb on trough') and 'non-text' in p for p in problems)
+    assert any(p.startswith('accent_fill on bg') and 'non-text' in p for p in problems)
+
+
 def test_invalid_theme_files_are_rejected(tmp_path):
     colors = dict(load_themes()['house-dark'].colors)
     del colors['danger']
