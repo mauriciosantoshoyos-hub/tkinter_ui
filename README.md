@@ -182,3 +182,7 @@ expect from a dialog, a tooltip, or a button:
 ```
 DISPLAY=:0 python3 -m pytest        # needs pytest and a display; skips if Tk cannot open one
 ```
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
