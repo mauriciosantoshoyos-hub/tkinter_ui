@@ -1,5 +1,7 @@
 # tkui — themed Tkinter widgets
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mauriciosarr)
+
 A drop-in widget library for Tk desktop apps in the house look: dark-first, indigo
 accent, serif reading text, cards, icon tabs and chat bubbles (extracted from Law
 Library). Standard library only; Python 3.9+ with Tk 8.6+.
